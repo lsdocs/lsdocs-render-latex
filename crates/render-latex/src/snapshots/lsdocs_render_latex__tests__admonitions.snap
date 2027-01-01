@@ -1,0 +1,27 @@
+---
+source: crates/render-latex/src/tests.rs
+expression: "latex(vec![of(\"note\", None, None),\nof(\"seealso\", None, Some(Collapsible::Closed)),\nof(\"my-own\", Some(\"50%\"), None),])"
+---
+\begin{lsdadmonition}{448AFF}{Note}
+Text.
+
+\begin{lsdcodein}{}
+\lsdline{x}
+\end{lsdcodein}
+\end{lsdadmonition}
+
+\begin{lsdadmonition}{AB47BC}{See also}
+Text.
+
+\begin{lsdcodein}{}
+\lsdline{x}
+\end{lsdcodein}
+\end{lsdadmonition}
+
+\begin{lsdadmonition}{448AFF}{50\%}
+Text.
+
+\begin{lsdcodein}{}
+\lsdline{x}
+\end{lsdcodein}
+\end{lsdadmonition}

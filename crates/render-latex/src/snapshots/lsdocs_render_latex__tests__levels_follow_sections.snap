@@ -1,0 +1,13 @@
+---
+source: crates/render-latex/src/tests.rs
+expression: out
+---
+\lsdheading{0}{a.md:a}{a}{a}
+
+A.
+
+\lsdheading{1}{a.md:b}{b}{b}
+
+\lsdheading{2}{a.md:c}{c}{c}
+
+C.

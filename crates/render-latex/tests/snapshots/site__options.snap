@@ -1,0 +1,21 @@
+---
+source: crates/render-latex/tests/site.rs
+expression: main
+---
+% Written by lsdocs, for XeLaTeX and LuaLaTeX.
+\documentclass[letterpaper,oneside]{book}
+\usepackage{lsdocs}
+\title{T}
+\author{}
+\date{}
+\hypersetup{pdftitle={T},pdfauthor={}}
+\setcounter{tocdepth}{0}
+\setcounter{secnumdepth}{-2}
+\setmainfont{X}
+\begin{document}
+\frontmatter
+\maketitle
+\tableofcontents
+\mainmatter
+\lsdpage{1}\input{pages/a.md.tex}
+\end{document}

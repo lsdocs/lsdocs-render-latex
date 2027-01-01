@@ -1,0 +1,18 @@
+---
+source: crates/render-latex/src/tests.rs
+expression: page.text
+---
+\lsdanchor{a.md}See \lsdimage{my=20pic.svg=.png}{15bp}{}{An\_image}
+
+\begin{center}
+\lsdimage{x.png}{}{}{An\_image}
+\end{center}
+
+\lsdmark{a.md:fig}
+\begin{lsdfigure}{c}{0.5\linewidth}
+\lsdimage{b.png}{}{}{An\_image}
+
+\lsdcaption{A caption.
+
+A legend.}
+\end{lsdfigure}

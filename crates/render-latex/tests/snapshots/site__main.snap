@@ -1,0 +1,26 @@
+---
+source: crates/render-latex/tests/site.rs
+expression: "built.text(\"My-docs.tex\")"
+---
+% Written by lsdocs, for XeLaTeX and LuaLaTeX.
+\documentclass[a4paper,oneside]{book}
+\usepackage{lsdocs}
+\title{My docs}
+\author{A \& B}
+\date{}
+\hypersetup{pdftitle={My docs},pdfauthor={A \& B}}
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{3}
+\begin{document}
+\frontmatter
+\maketitle
+\tableofcontents
+\mainmatter
+\lsdintro{\lsdpage{1}\input{pages/index.md.tex}}
+\lsdpage{1}\input{pages/guide/a.md.tex}
+\lsdpage{2}\input{pages/guide/b=20c.rst.tex}
+\lsdpart{50\% more}
+\lsdpage{1}\input{pages/faq.md.tex}
+\lsdendpart
+\lsdpage{1}\input{pages/last.md.tex}
+\end{document}

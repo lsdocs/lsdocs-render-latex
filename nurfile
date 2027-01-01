@@ -36,6 +36,12 @@ def "nur test" [] {
     cargo-org test --workspace
 }
 
+# Compiles the tests' book with XeLaTeX and LuaLaTeX: needs TinyTeX or TeX
+# Live on PATH, with the packages of crates/render-latex/tests/tex-packages.txt.
+def "nur test latex" [] {
+    cargo-org test -p lsdocs-render-latex --test compile -- --ignored
+}
+
 # Fails if a crate of the organization is built twice (two sources, or a
 # `[patch]` applied on one side only).
 def "nur check-dupes" [] {

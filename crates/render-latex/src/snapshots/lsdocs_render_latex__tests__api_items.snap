@@ -1,0 +1,27 @@
+---
+source: crates/render-latex/src/tests.rs
+expression: "latex(vec![line(\"before\"),\napi_item(\"A\", \"class A(Vec)\", [6, 7], vec![line(\"Doc.\"), field, member]),])"
+---
+before
+
+\begin{lsdsignature}{\lsdanchor{a.md:A}}
+\lsdline{class\lsdsp{}\textbf{A}(\lsdbrk{}\lsdhref{https://d.rs/Vec}{Vec})}
+\end{lsdsignature}
+
+\begin{lsdbody}
+\item\relax
+Doc.
+
+\lsdrubric{\textbf{Returns}}
+
+Something.
+
+\begin{lsdsignature}{\lsdanchor{a.md:A=3A=3Ab}}
+\lsdline{fn\lsdsp{}\textbf{b}(\lsdbrk{}v:\lsdsp{}\lsdhref{https://d.rs/Vec}{Vec})}
+\end{lsdsignature}
+
+\begin{lsdbody}
+\item\relax
+Member.
+\end{lsdbody}
+\end{lsdbody}

@@ -1,0 +1,9 @@
+---
+source: crates/render-latex/tests/site.rs
+expression: "built.text(\"pages/guide/a.md.tex\")"
+---
+\lsdheading{0}{}{Guide}{\lsdanchor{guide/a.md}Guide}
+
+\lsdheading{1}{}{First}{First}
+
+Text.
