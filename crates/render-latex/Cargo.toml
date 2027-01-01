@@ -1,0 +1,21 @@
+[package]
+name = "lsdocs-render-latex"
+description = "First-party LaTeX renderer plugin."
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+# The wheel's pyproject.toml (PyPI's lsdocs-render-latex) stays out of the crate.
+exclude = ["pyproject.toml"]
+
+[lints]
+workspace = true
+
+[dependencies]
+lsdocs-plugin-sdk.workspace = true
+
+# `cargo binstall lsdocs-render-latex` installs the `lsdocs-render-latex`
+# executable from the `lsdocs-render-latex/v<version>` release (tag.yml).
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/{ name }/v{ version }/{ name }-{ target }{ archive-suffix }"
