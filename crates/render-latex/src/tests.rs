@@ -288,7 +288,7 @@ fn raw_text() {
     );
     let html = vec![p(vec![raw("html", "<b>"), text("x"), raw("html", "</b>")])];
     let (page, diagnostics) = draw(html.clone());
-    assert_eq!(page.text, "\\lsdmark{a.md}\nx\n");
+    assert_eq!(page.text, "\\lsdanchor{a.md}x\n");
     assert_eq!(diagnostics.len(), 1);
     assert_eq!(diagnostics[0].code.as_deref(), Some("raw-html"));
     let options = Options {
@@ -645,6 +645,6 @@ fn image_sizes_and_sides() {
     let images: Vec<&str> = page.images.iter().map(|i| i.name.as_str()).collect();
     assert_eq!(images, ["my pic.svg", "x.png", "b.png"]);
     let (page, diagnostics) = draw(vec![image("https://x.y/a.png", None, None)]);
-    assert_eq!(page.text, "\\lsdmark{a.md}\n\\lsdnoimage{An\\_image}\n");
+    assert_eq!(page.text, "\\lsdanchor{a.md}\\lsdnoimage{An\\_image}\n");
     assert_eq!(diagnostics.len(), 1);
 }

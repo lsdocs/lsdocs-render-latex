@@ -142,6 +142,8 @@ impl<'a> Writer<'a> {
         if count == 0 {
             return String::new();
         }
+        // Not in the first cell, where they would take a line.
+        let marks = self.take_marks();
         let widths = columns(table);
         let long = self.within == Within::Page;
         let heads = rows.iter().take_while(|row| row.header).count();
@@ -156,7 +158,11 @@ impl<'a> Writer<'a> {
             let out = if i < heads { &mut head } else { &mut body };
             out.push_str(&text);
         }
-        let name = if long { "longtable" } else { "tabular" };
+        let (start, name) = if long {
+            ("", "longtable")
+        } else {
+            ("\\par\\noindent\n", "tabular")
+        };
         let rule = if head.is_empty() { "" } else { "\\midrule\n" };
         let (after, end) = if long {
             ("\\endhead\n\\bottomrule\n\\endfoot\n", "")
@@ -164,7 +170,7 @@ impl<'a> Writer<'a> {
             ("", "\\bottomrule\n")
         };
         format!(
-            "\\begin{{{name}}}{{{types}}}\n\\toprule\n{head}{rule}{after}{body}{end}\\end{{{name}}}"
+            "{marks}{start}\\begin{{{name}}}{{{types}}}\n\\toprule\n{head}{rule}{after}{body}{end}\\end{{{name}}}"
         )
     }
 

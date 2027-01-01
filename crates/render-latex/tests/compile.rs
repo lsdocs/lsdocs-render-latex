@@ -131,7 +131,7 @@ fn blocks() -> Vec<(&'static str, Value)> {
         (
             "figure",
             json!({"type": "figure", "align": "center", "width": "40%", "children": [
-                {"type": "image", "url": "a b#1%é.svg", "alt": "Alt_text"},
+                {"type": "image", "url": "a%20b%231%25é.svg", "alt": "Alt_text"},
                 {"type": "caption", "children": [paragraph("A caption, 50%")]},
             ]}),
         ),
@@ -283,7 +283,6 @@ $$
 
 $$
 a + b
-
 = \begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix}
 $$
 
@@ -307,7 +306,12 @@ fn book() -> Project {
             vec![
                 table(rows.collect()),
                 code(&"a line of code that is too long for the paper and so goes on in the next one, a::b::c\n".repeat(70)),
-                json!({"type": "image", "url": "a b#1%é.svg", "alt": "x", "align": "right"}),
+                json!({"type": "image", "url": "a%20b%231%25é.svg", "alt": "x", "align": "right"}),
+                json!({"type": "image", "url": "dot.png", "alt": "x"}),
+                json!({"type": "image", "url": "dot.png", "alt": "x", "width": "50%"}),
+                json!({"type": "image", "url": "dot.png", "alt": "x", "height": "1cm"}),
+                json!({"type": "image", "url": "dot.png", "alt": "x", "width": "9000px"}),
+                json!({"type": "math", "display": true, "value": "a\n\n+ b"}),
                 json!({"type": "image", "url": "missing.png", "alt": "Not_there"}),
             ],
         )]),
@@ -361,10 +365,15 @@ fn book() -> Project {
 fn compile(name: &str, engine: &str, project: &Project, preamble: &str) -> String {
     let dir = directory(name);
     std::fs::write(dir.join("docs/a b#1%é.svg"), SVG).unwrap();
+    // One with its size in the file.
+    std::fs::write(dir.join("docs/dot.png"), include_bytes!("dot.png")).unwrap();
     let runtime = tokio::runtime::Builder::new_current_thread()
         .build()
         .unwrap();
     let built = runtime.block_on(build(project, &dir)).unwrap();
+    let problems = built.problems();
+    let known = |p: &String| p.contains("`missing.png`");
+    assert!(problems.iter().all(known), "{problems:#?}");
     let out = dir.join("tex");
     for (path, bytes) in &built.files {
         let path = out.join(path);

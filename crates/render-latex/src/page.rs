@@ -287,7 +287,7 @@ impl<'a> Writer<'a> {
     }
 
     /// The waiting destinations, for between two paragraphs.
-    fn take_marks(&mut self) -> String {
+    pub(crate) fn take_marks(&mut self) -> String {
         let marks = take(&mut self.marks).into_iter();
         marks.map(|name| format!("\\lsdmark{{{name}}}\n")).collect()
     }
@@ -352,7 +352,11 @@ impl<'a> Writer<'a> {
 
     fn end_line(&mut self, line: &mut String, parts: &mut Vec<String>) {
         let line = take(line);
-        self.add(line.trim_matches([' ', '\n']).to_owned(), parts);
+        let line = line.trim_matches([' ', '\n']);
+        if !line.is_empty() {
+            let anchors = self.take_anchors();
+            self.add(format!("{anchors}{line}"), parts);
+        }
     }
 
     /// Adds `block`, if there is one, with what belongs to it.

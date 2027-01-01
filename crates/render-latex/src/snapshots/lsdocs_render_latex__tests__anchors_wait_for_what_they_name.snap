@@ -6,7 +6,6 @@ before
 
 \lsdheading{0}{a.md:s}{s}{\lsdanchor{a.md:label}s}
 
-\lsdmark{a.md:t}
-x
+\lsdanchor{a.md:t}x
 
 \lsdmark{a.md:u}
