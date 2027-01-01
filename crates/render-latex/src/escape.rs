@@ -40,7 +40,9 @@ pub fn code(s: &str) -> String {
         }
         // Not before the rest of `::=` or `()`, nor before a space, where it
         // breaks anyway.
-        if separates(c) && chars.peek().is_none_or(|next| next.is_alphanumeric()) {
+        // A hyphen between words, not one before an option.
+        let separates = separates(c) || (c == '-' && last.is_alphanumeric());
+        if separates && chars.peek().is_none_or(|next| next.is_alphanumeric()) {
             out.push_str("\\lsdbrk{}");
         }
         last = c;
@@ -90,7 +92,9 @@ fn is_invisible(c: char) -> bool {
 /// Whether the main font may not have `c`: all but Latin and the usual
 /// punctuation.
 fn may_lack(c: char) -> bool {
-    c >= '\u{250}' && !matches!(c, '\u{2010}'..='\u{2027}' | '\u{2030}'..='\u{205e}')
+    c >= '\u{250}'
+        && !matches!(c, '\u{2013}' | '\u{2014}' | '\u{2018}'..='\u{201e}' | '\u{2020}'..='\u{2022}'
+            | '\u{2026}' | '\u{2039}' | '\u{203a}')
 }
 
 fn is_cjk(c: char) -> bool {
@@ -182,6 +186,7 @@ mod tests {
     fn characters_fonts_may_lack() {
         assert_eq!(text("\u{e9}\u{2014}\u{2026}"), "\u{e9}\u{2014}\u{2026}");
         assert_eq!(text("\u{2264}"), "\\lsdsym{\u{2264}}");
+        assert_eq!(text("\u{2023}"), "\\lsdsym{\u{2023}}");
         assert_eq!(
             text("\u{6587}\u{5b57}\u{3002}"),
             "\\lsdsym{\u{6587}}\\lsdbrk{}\\lsdsym{\u{5b57}}\\lsdsym{\u{3002}}"
@@ -194,7 +199,7 @@ mod tests {
         assert_eq!(code("\t"), "\\lsdsp{}\\lsdsp{}\\lsdsp{}\\lsdsp{}");
         assert_eq!(code("a::b/c_d"), "a::\\lsdbrk{}b/\\lsdbrk{}c\\_\\lsdbrk{}d");
         assert_eq!(code("a ::= f()"), "a\\lsdsp{}::=\\lsdsp{}f()");
-        assert_eq!(code("--x"), "-{}-x");
+        assert_eq!(code("--x-y"), "-{}-x-\\lsdbrk{}y");
     }
 
     #[test]

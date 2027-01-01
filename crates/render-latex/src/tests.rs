@@ -7,7 +7,7 @@ use lsdocs_plugin_sdk::doctree::{
     FootnoteReference, Heading, Image, ImageAlign, Link, LinkTarget, Math, Node, ObjectTarget,
     Paragraph, Raw, Section, Table, TableCell, TableRow, Value, text,
 };
-use lsdocs_plugin_sdk::protocol::{Diagnostic, SiteInfo};
+use lsdocs_plugin_sdk::protocol::{Diagnostic, FileContent, FileEntry, SiteInfo};
 use serde_json::json;
 
 use crate::table::{Columns, columns};
@@ -18,7 +18,7 @@ fn draw(children: Vec<Node>) -> (Page, Vec<Diagnostic>) {
         children,
         ..Document::new("a.md")
     };
-    page::page(&doc, &Options::default(), &SiteInfo::default())
+    page::page(&doc, &Options::default(), &SiteInfo::default(), &[])
 }
 
 /// The LaTeX of `children`, without the anchor of the page's start.
@@ -299,7 +299,7 @@ fn raw_text() {
         children: html,
         ..Document::new("a.md")
     };
-    let (_, diagnostics) = page::page(&doc, &options, &SiteInfo::default());
+    let (_, diagnostics) = page::page(&doc, &options, &SiteInfo::default(), &[]);
     assert!(diagnostics.is_empty());
 }
 
@@ -647,4 +647,45 @@ fn image_sizes_and_sides() {
     let (page, diagnostics) = draw(vec![image("https://x.y/a.png", None, None)]);
     assert_eq!(page.text, "\\lsdanchor{a.md}\\lsdnoimage{An\\_image}\n");
     assert_eq!(diagnostics.len(), 1);
+}
+
+#[test]
+fn a_drawn_node_names_its_file_by_its_path() {
+    let doc = Document {
+        children: vec![
+            Image {
+                url: "_icons/a.svg".into(),
+                height: Some("1em".into()),
+                ..Image::default()
+            }
+            .into(),
+        ],
+        ..Document::new("guide/a.md")
+    };
+    let of = |drawn: &[FileEntry]| {
+        let (page, _) = page::page(&doc, &Options::default(), &SiteInfo::default(), drawn);
+        page.images[0].name.clone()
+    };
+    let file = FileEntry::new("_icons/a.svg", FileContent::Bytes(Vec::new()));
+    assert_eq!(of(&[file]), "_icons/a.svg");
+    assert_eq!(of(&[]), "guide/_icons/a.svg");
+}
+
+#[test]
+fn a_column_holds_its_longest_word() {
+    let of = |cells: [&str; 3]| {
+        let cells = cells.map(|s| cell(vec![text(s)])).into();
+        let Columns::Shares(shares) = columns(&table(vec![row(false, cells)])) else {
+            panic!("natural");
+        };
+        assert!((shares.iter().sum::<f64>() - 1.0).abs() < 1e-9);
+        shares
+    };
+    let long = "a long text ".repeat(20);
+    let shares = of(["output_dir", &long, &long]);
+    assert!((shares[0] - 12.0 / 80.0).abs() < 1e-9, "{shares:?}");
+    assert!((shares[1] - shares[2]).abs() < 1e-9);
+    // No room for all: as their lengths say.
+    let word = "x".repeat(90);
+    assert_eq!(of([&word, &word, &word]), [1.0 / 3.0; 3]);
 }

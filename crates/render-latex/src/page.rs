@@ -10,7 +10,7 @@ use lsdocs_plugin_sdk::doctree::{
     Math, Node, Span, Value, plain_text,
 };
 use lsdocs_plugin_sdk::print::{Code, Rgb, Run, Target, admonition_color, link_target};
-use lsdocs_plugin_sdk::protocol::{Diagnostic, Severity, SiteInfo};
+use lsdocs_plugin_sdk::protocol::{Diagnostic, FileEntry, Severity, SiteInfo};
 use serde::{Deserialize, Serialize};
 
 use crate::escape::{self, destination};
@@ -75,7 +75,14 @@ pub enum Within {
 }
 
 /// `doc` as LaTeX, and the problems found.
-pub fn page(doc: &Document, options: &Options, site: &SiteInfo) -> (Page, Vec<Diagnostic>) {
+///
+/// `drawn` are the files that the nodes plugins drew name by their paths.
+pub fn page(
+    doc: &Document,
+    options: &Options,
+    site: &SiteInfo,
+    drawn: &[FileEntry],
+) -> (Page, Vec<Diagnostic>) {
     let mut notes = HashMap::new();
     for node in doc.descendants() {
         if let Node::FootnoteDefinition(n) = node {
@@ -85,6 +92,7 @@ pub fn page(doc: &Document, options: &Options, site: &SiteInfo) -> (Page, Vec<Di
     let mut writer = Writer {
         doc,
         site,
+        drawn,
         page: Page {
             title: doc.title(),
             starts_with_heading: starts_with_heading(&doc.children),
@@ -192,6 +200,7 @@ fn environment(name: &str, args: &str, content: &str) -> String {
 pub(crate) struct Writer<'a> {
     doc: &'a Document,
     site: &'a SiteInfo,
+    drawn: &'a [FileEntry],
     page: Page,
     diagnostics: Vec<Diagnostic>,
     /// The destinations the page has so far.
@@ -768,7 +777,11 @@ impl<'a> Writer<'a> {
 
     fn image(&mut self, n: &Image) -> String {
         let alt = escape::text(&n.alt);
-        let path = images::path(&self.doc.source, &n.url);
+        let path = if self.drawn.iter().any(|file| file.path == n.url) {
+            Some(n.url.clone())
+        } else {
+            images::path(&self.doc.source, &n.url)
+        };
         let named = path.and_then(|path| Some((images::file(&path)?, path)));
         let Some((file, path)) = named else {
             // The whole of a `data:` URL says nothing.

@@ -8,6 +8,12 @@ use crate::page::{Within, Writer};
 /// The longest lines, added up, of a table as wide as its content.
 const NARROW: usize = 60;
 
+/// How many letters a line has, wide ones with the room beside a column.
+const LINE: f64 = 80.0;
+
+/// The longest word that a column is made wide enough for.
+const WORD: usize = 24;
+
 /// How wide the columns of a table are.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Columns {
@@ -101,10 +107,17 @@ fn is_line(cell: &Node) -> bool {
 pub fn columns(table: &Table) -> Columns {
     let (rows, count) = grid(table);
     let mut longest = vec![0_usize; count];
+    let mut words = vec![0_usize; count];
     let mut lines = true;
     for cell in rows.iter().flat_map(|row| &row.cells) {
         lines &= is_line(cell.node);
-        let length = plain_text(cell.node.children()).chars().count();
+        let text = plain_text(cell.node.children());
+        let length = text.chars().count();
+        if cell.span == 1 {
+            let word = text.split_whitespace().map(|w| w.chars().count()).max();
+            let word = word.unwrap_or_default().min(WORD);
+            words[cell.column] = words[cell.column].max(word);
+        }
         // What spans columns takes an equal part of each.
         for longest in &mut longest[cell.column..cell.column + cell.span] {
             *longest = (*longest).max(length.div_ceil(cell.span));
@@ -114,8 +127,35 @@ pub fn columns(table: &Table) -> Columns {
         return Columns::Natural;
     }
     let weights: Vec<f64> = longest.iter().map(|l| (*l).clamp(6, 40) as f64).collect();
+    let least: Vec<f64> = words.iter().map(|w| (*w as f64 + 2.0) / LINE).collect();
+    Columns::Shares(shares(&weights, &least))
+}
+
+/// The line, shared out by `weights`, each share as large as `least` has it
+/// if there is room for all of those.
+fn shares(weights: &[f64], least: &[f64]) -> Vec<f64> {
     let all: f64 = weights.iter().sum();
-    Columns::Shares(weights.iter().map(|weight| weight / all).collect())
+    let mut fixed = vec![false; weights.len()];
+    loop {
+        let sum = |fixed: &[bool], of: &[f64], want| -> f64 {
+            let kept = of.iter().zip(fixed).filter(|(_, f)| **f == want);
+            kept.map(|(x, _)| x).sum()
+        };
+        let room = 1.0 - sum(&fixed, least, true);
+        let rest = sum(&fixed, weights, false);
+        if room <= 0.0 || rest <= 0.0 {
+            return weights.iter().map(|weight| weight / all).collect();
+        }
+        let share = |i: usize| weights[i] / rest * room;
+        let small = (0..weights.len()).find(|i| !fixed[*i] && share(*i) < least[*i]);
+        match small {
+            Some(i) => fixed[i] = true,
+            None => {
+                let of = |i| if fixed[i] { least[i] } else { share(i) };
+                return (0..weights.len()).map(of).collect();
+            }
+        }
+    }
 }
 
 /// The type of a column, or of a cell over several.

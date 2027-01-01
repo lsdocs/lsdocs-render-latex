@@ -85,7 +85,8 @@ impl Renderer for Latex {
 
     async fn render(&self, params: RenderParams, ctx: &Context) -> PluginResult<RenderResult> {
         let options = Options::from_value(ctx.settings());
-        let (page, diagnostics) = page::page(&params.document, &options, &ctx.site());
+        let (page, diagnostics) =
+            page::page(&params.document, &options, &ctx.site(), ctx.drawn_files());
         let mut result = RenderResult {
             diagnostics,
             ..RenderResult::default()
