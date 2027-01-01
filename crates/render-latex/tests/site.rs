@@ -167,6 +167,13 @@ async fn options() {
     assert!(missing.contains("none.tex"), "{missing}");
     let paper = error("options_paper", "paper = \"a9\"\n").await;
     assert!(paper.contains("`paper`") && paper.contains("a9"), "{paper}");
+    for file in ["", "a/b", "a\\\\b", "book.tex", ".x"] {
+        let settings: &'static str = format!("file = \"{file}\"\n").leak();
+        let found = error("options_file", settings).await;
+        assert!(found.contains("`file`"), "{file}: {found}");
+    }
+    let depth = error("options_depth", "contents_depth = 99\n").await;
+    assert!(depth.contains("`contents_depth`"), "{depth}");
     let unknown = error("options_unknown", "papers = \"a4\"\n").await;
     assert!(unknown.contains("papers"), "{unknown}");
 }
@@ -189,15 +196,23 @@ fn image(url: &str, start: u32) -> Value {
     json!({"type": "image", "url": url, "alt": "Alt", "span": {"start": start, "end": start + 1}})
 }
 
+const ON_DISK: &[u8] = b"\x89PNG\r\n\x1a\non disk";
+const MADE: &[u8] = b"\x89PNG\r\n\x1a\nmade";
+
 #[tokio::test]
 async fn images() {
     let dir = directory("images");
     let docs = dir.join("docs");
     std::fs::create_dir_all(docs.join("pics")).unwrap();
-    std::fs::write(docs.join("pics/a b.png"), b"on disk").unwrap();
-    std::fs::write(docs.join("made.png"), b"on disk").unwrap();
+    std::fs::write(docs.join("pics/a b.png"), ON_DISK).unwrap();
+    std::fs::write(docs.join("made.png"), ON_DISK).unwrap();
     std::fs::write(docs.join("i.svg"), SVG).unwrap();
     std::fs::write(docs.join("bad.svg"), "no").unwrap();
+    std::fs::write(docs.join("lfs.png"), "version https://git-lfs").unwrap();
+    let outer = br##"<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9">
+<image href="inner.png" width="5" height="5"/><image href="none.png" width="5" height="5"/></svg>"##;
+    std::fs::write(docs.join("outer.svg"), outer).unwrap();
+    std::fs::write(docs.join("inner.png"), include_bytes!("dot.png")).unwrap();
     let paragraph = json!({"type": "paragraph", "children": [
         image("pics/a%20b.png", 1),
         image("made.png", 2),
@@ -208,13 +223,15 @@ async fn images() {
         image("https://x.y/z.png", 7),
         image("../outside.png", 8),
         image("gone.png", 9),
+        image("lfs.png", 10),
+        image("outer.svg", 11),
     ]});
     let project = Project {
         documents: vec![
             nodes("a.md", json!([paragraph])),
             nodes("b.md", json!([image("/pics/a b.png", 1)])),
         ],
-        files: vec![("made.png", b"made".to_vec())],
+        files: vec![("made.png", MADE.to_vec())],
         ..Project::default()
     };
     let built = build(&project, &dir).await.unwrap();
@@ -224,28 +241,33 @@ async fn images() {
         .filter_map(|(path, bytes)| Some((path.strip_prefix("images/")?, bytes.as_slice())))
         .collect();
     let names: Vec<&str> = images.iter().map(|(name, _)| *name).collect();
-    assert_eq!(names, ["i.svg.png", "made.png", "pics/a=20b.png"]);
-    assert_eq!(images[1].1, b"made");
-    assert_eq!(images[2].1, b"on disk");
+    assert_eq!(
+        names,
+        ["i.svg=.png", "made.png", "outer.svg=.png", "pics/a=20b.png"]
+    );
+    assert_eq!(images[1].1, MADE);
+    assert_eq!(images[3].1, ON_DISK);
     let main = built.text("book.tex");
     assert!(
-        main.contains("\\lsdimagesize{i.svg.png}{7.5bp}{15bp}\n"),
+        main.contains("\\lsdimagesize{i.svg=.png}{7.5bp}{15bp}\n"),
         "{main}"
     );
 
     let problems = built.problems();
-    assert_eq!(problems.len(), 5, "{problems:#?}");
+    // Of `gone.png` lsdocs tells itself, as a broken link.
+    assert_eq!(problems.len(), 6, "{problems:#?}");
     for (at, name) in [
         (6, "x.gif"),
         (7, "https://x.y/z.png"),
         (8, "../outside.png"),
         (4, "bad.svg"),
-        (5, "gone.png"),
+        (10, "lfs.png"),
+        (11, "none.png"),
     ] {
         let found = |p: &String| p.starts_with(&format!("a.md:{at}: ")) && p.contains(name);
         assert!(problems.iter().any(found), "{name}: {problems:#?}");
     }
-    for name in ["a b.png", "i.svg", "gone.png"] {
+    for name in ["a b.png", "i.svg", "gone.png", "inner.png", "none.png"] {
         assert!(
             built.dependencies.iter().any(|d| d.ends_with(name)),
             "{name}"

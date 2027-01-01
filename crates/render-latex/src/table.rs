@@ -8,6 +8,10 @@ use crate::page::{Within, Writer};
 /// The longest lines, added up, of a table as wide as its content.
 const NARROW: usize = 60;
 
+/// The most rows of a table in a box that is set in one piece. That does not
+/// break across pages, and the box around it has to.
+const PIECE: usize = 10;
+
 /// How many letters a line has, wide ones with the room beside a column.
 const LINE: f64 = 80.0;
 
@@ -103,8 +107,8 @@ fn is_line(cell: &Node) -> bool {
     })
 }
 
-/// How wide the columns of `table` are.
-pub fn columns(table: &Table) -> Columns {
+/// How wide the columns of `table` are; `fixed`: not by what is in them.
+pub fn columns(table: &Table, fixed: bool) -> Columns {
     let (rows, count) = grid(table);
     let mut longest = vec![0_usize; count];
     let mut words = vec![0_usize; count];
@@ -124,7 +128,14 @@ pub fn columns(table: &Table) -> Columns {
         }
     }
     if lines && longest.iter().sum::<usize>() <= NARROW {
-        return Columns::Natural;
+        if !fixed {
+            return Columns::Natural;
+        }
+        let share = |l: &usize| (*l as f64 + 4.0) / LINE;
+        let shares: Vec<f64> = longest.iter().map(share).collect();
+        if shares.iter().sum::<f64>() <= 1.0 {
+            return Columns::Shares(shares);
+        }
     }
     let weights: Vec<f64> = longest.iter().map(|l| (*l).clamp(6, 40) as f64).collect();
     let least: Vec<f64> = words.iter().map(|w| (*w as f64 + 2.0) / LINE).collect();
@@ -184,26 +195,55 @@ impl<'a> Writer<'a> {
         }
         // Not in the first cell, where they would take a line.
         let marks = self.take_marks();
-        let widths = columns(table);
         let long = self.within == Within::Page;
+        let pieces = self.within == Within::Boxed && rows.len() > PIECE;
+        let widths = columns(table, pieces);
         let heads = rows.iter().take_while(|row| row.header).count();
         // A table of header rows only has nothing to repeat them over.
         let heads = if heads == rows.len() { 0 } else { heads };
         let types: String = (0..count)
             .map(|at| column(&widths, at, 1, table.align.get(at)))
             .collect();
-        let (mut head, mut body) = (String::new(), String::new());
+        let (mut head, mut body) = (String::new(), Vec::new());
         for (i, row) in rows.iter().enumerate() {
             let text = self.held(Within::Cell, |w| w.row(row, &widths, count, &table.align));
-            let out = if i < heads { &mut head } else { &mut body };
-            out.push_str(&text);
+            if i < heads {
+                head.push_str(&text);
+            } else {
+                body.push(text);
+            }
         }
+        if !head.is_empty() && !long {
+            head.push_str("\\midrule\n");
+        }
+        if pieces {
+            // Each row is a table, with columns of the same width.
+            let last = body.len() - 1;
+            let pieces = body.iter().enumerate().map(|(i, row)| {
+                let top = if i == 0 {
+                    format!("\\toprule\n{head}")
+                } else {
+                    String::new()
+                };
+                let bottom = if i == last { "\\bottomrule\n" } else { "" };
+                format!(
+                    "\\lsdrow\\begin{{tabular}}{{{types}}}\n{top}{row}{bottom}\\end{{tabular}}\n"
+                )
+            });
+            let pieces: String = pieces.collect();
+            return format!("{marks}\\begin{{lsdrows}}\n{pieces}\\end{{lsdrows}}");
+        }
+        let body = body.concat();
         let (start, name) = if long {
             ("", "longtable")
         } else {
             ("\\par\\noindent\n", "tabular")
         };
-        let rule = if head.is_empty() { "" } else { "\\midrule\n" };
+        let rule = if long && !head.is_empty() {
+            "\\midrule\n"
+        } else {
+            ""
+        };
         let (after, end) = if long {
             ("\\endhead\n\\bottomrule\n\\endfoot\n", "")
         } else {

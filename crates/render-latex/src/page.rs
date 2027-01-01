@@ -95,7 +95,6 @@ pub fn page(
         drawn,
         page: Page {
             title: doc.title(),
-            starts_with_heading: starts_with_heading(&doc.children),
             excluded: doc.metadata.get("nav_exclude") == Some(&Value::Bool(true)),
             ..Page::default()
         },
@@ -124,21 +123,43 @@ pub fn page(
         text.push_str(marks.trim_end());
     }
     writer.report_lost();
+    writer.page.starts_with_heading = starts_with_heading(&text);
     text.push('\n');
     writer.page.text = text;
     (writer.page, writer.diagnostics)
 }
 
-/// Whether the first thing of `nodes` that shows is a heading.
-fn starts_with_heading(nodes: &[Node]) -> bool {
-    let first = nodes
-        .iter()
-        .find(|n| n.anchor_id().is_none() && !matches!(n, Node::FootnoteDefinition(_)));
-    match first {
-        Some(Node::Heading(_)) => true,
-        Some(Node::Section(n)) => starts_with_heading(&n.children),
-        _ => false,
-    }
+/// Whether the first thing of a page's `text` that shows is a heading. What
+/// prints nothing, such as a comment, is not in it.
+fn starts_with_heading(text: &str) -> bool {
+    let first = text.lines().find(|line| !line.starts_with("\\lsdmark{"));
+    first.is_some_and(|line| line.starts_with("\\lsdheading{"))
+}
+
+/// `nodes` without their looks, for the contents and the bookmarks.
+fn plain_title(nodes: &[Node]) -> String {
+    let piece = |node: &Node| match node {
+        Node::Math(n) if !n.display => {
+            let formula = math(n);
+            format!(
+                "\\texorpdfstring{{{formula}}}{{{}}}",
+                escape::text(&n.value)
+            )
+        }
+        other if other.children().is_empty() => {
+            escape::text(&plain_text(std::slice::from_ref(other)))
+        }
+        other => plain_title(other.children()),
+    };
+    nodes.iter().map(piece).collect()
+}
+
+/// LaTeX that a page has itself. What comes after it is not in a comment at
+/// its end.
+fn raw(latex: &str) -> String {
+    let last = latex.lines().last().unwrap_or_default();
+    let end = if last.contains('%') { "\n{}" } else { "" };
+    format!("{}{end}", latex.trim_end_matches('\n'))
 }
 
 /// Whether `node` is part of a line of text.
@@ -493,7 +514,8 @@ impl<'a> Writer<'a> {
         let anchors = self.take_anchors();
         let own = id.and_then(|id| self.anchor(Some(id))).unwrap_or_default();
         let title = self.held(self.within, |w| w.line(&n.children));
-        let plain = escape::text(plain_text(&n.children).trim());
+        let plain = plain_title(&n.children);
+        let plain = plain.trim();
         let level = self.sections;
         format!("\\lsdheading{{{level}}}{{{own}}}{{{plain}}}{{{anchors}{title}}}")
     }
@@ -715,7 +737,7 @@ impl<'a> Writer<'a> {
             Node::PendingReference(n) => out.push_str(&self.line(&n.children)),
             Node::Role(n) if n.children.is_empty() => out.push_str(&escape::text(&n.text)),
             Node::Role(n) => out.push_str(&self.line(&n.children)),
-            Node::Raw(n) if n.format == LATEX => out.push_str(&n.value),
+            Node::Raw(n) if n.format == LATEX => out.push_str(&raw(&n.value)),
             Node::Raw(n) => {
                 let value = n.value.trim();
                 let comment = value.starts_with("<!--") && value.ends_with("-->");
@@ -738,7 +760,7 @@ impl<'a> Writer<'a> {
         if let Some(name) = attr(n, "id").and_then(|id| self.anchor(Some(id))) {
             out.push_str(&format!("\\lsdanchor{{{name}}}"));
         }
-        if n.children.is_empty() && attr(n, "html_tag").is_none() {
+        if n.children.is_empty() {
             self.lost.insert(n.kind.clone());
             return;
         }
@@ -852,8 +874,8 @@ impl<'a> Writer<'a> {
         match attr(n, "html_tag") {
             Some("pre") => self.preformatted(&n.children),
             Some("h1" | "h2" | "h3" | "h4" | "h5" | "h6") => self.rubric(&n.children),
-            tag => {
-                if n.children.is_empty() && tag.is_none() {
+            _ => {
+                if n.children.is_empty() {
                     self.lost.insert(n.kind.clone());
                 }
                 self.flow(&n.children)
@@ -1043,26 +1065,53 @@ fn math(n: &Math) -> String {
     // A blank line would end the formula.
     let lines: Vec<&str> = lines.filter(|line| !line.trim().is_empty()).collect();
     let value = lines.join("\n");
-    let value = value.trim();
+    let mut value = value.trim().to_owned();
     if value.is_empty() {
         return String::new();
+    }
+    // The space of a `\ ` at the end.
+    let slashes = value.len() - value.trim_end_matches('\\').len();
+    if slashes % 2 == 1 {
+        value.push(' ');
     }
     if !n.display {
         // After a comment, the end needs a line of its own.
         let end = if value.contains('%') { "\n" } else { "" };
         return format!("\\({value}{end}\\)");
     }
-    let alone = value.strip_prefix("\\begin{").is_some_and(|rest| {
-        rest.split_once('}')
-            .is_some_and(|(name, _)| ALONE.contains(&name.trim_end_matches('*')))
-    });
-    if alone {
-        return format!("\n{value}\n");
+    // Its number has to be outside of `aligned`, and in an environment that
+    // is a formula.
+    let (value, tag) = split_tag(&value);
+    let environment = value
+        .strip_prefix("\\begin{")
+        .and_then(|rest| Some(rest.split_once('}')?.0))
+        .filter(|name| ALONE.contains(&name.trim_end_matches('*')));
+    if let Some(name) = environment {
+        let end = format!("\\end{{{name}}}");
+        return match value.strip_suffix(&end) {
+            Some(content) if !tag.is_empty() => {
+                format!("\n{}\n{tag}{end}\n", content.trim_end())
+            }
+            _ => format!("\n{value}\n"),
+        };
     }
     if has_rows(value) {
-        return format!("\\[\n\\begin{{aligned}}\n{value}\n\\end{{aligned}}\n\\]");
+        return format!("\\[\n\\begin{{aligned}}\n{value}\n\\end{{aligned}}\n{tag}\\]");
     }
-    format!("\\[\n{value}\n\\]")
+    format!("\\[\n{value}\n{tag}\\]")
+}
+
+/// `value` without a `\tag{...}` at its end, and that, as a line.
+fn split_tag(value: &str) -> (&str, String) {
+    let tag = value.rfind("\\tag").map(|at| value.split_at(at));
+    let Some((before, tag)) = tag.filter(|(before, tag)| {
+        let name = tag.trim_start_matches("\\tag").trim_start_matches('*');
+        let inner = name.strip_prefix('{').and_then(|t| t.strip_suffix('}'));
+        !before.ends_with('\\') && inner.is_some_and(|inner| !inner.contains(['{', '}']))
+    }) else {
+        return (value, String::new());
+    };
+    (before.trim_end(), format!("{tag}\n"))
 }
 
 /// Whether `value` has rows or columns that are in no environment.

@@ -270,6 +270,82 @@ fn formulas() {
         assert_eq!(math(none, true), format!("\\[\n{none}\n\\]\n"));
     }
     assert_eq!(math(" \n", true), "");
+    // A `\ ` at the end stays one.
+    assert_eq!(math("a\\ ", false), "\\(a\\ \\)\n");
+    assert_eq!(math("a \\\\ ", false), "\\(a \\\\\\)\n");
+    // The number that sphinx-addons gives a formula.
+    assert_eq!(math("a \\tag{1}", true), "\\[\na\n\\tag{1}\n\\]\n");
+    assert_eq!(
+        math("a &= b \\\\\nc &= d \\tag{1}", true),
+        "\\[\n\\begin{aligned}\na &= b \\\\\nc &= d\n\\end{aligned}\n\\tag{1}\n\\]\n"
+    );
+    assert_eq!(
+        math("\\begin{align}\na\n\\end{align} \\tag{1}", true),
+        "\\begin{align}\na\n\\tag{1}\n\\end{align}\n"
+    );
+    // One in a row is that row's.
+    assert_eq!(
+        math("\\begin{align}\na \\tag{1} \\\\\nb\n\\end{align}", true),
+        "\\begin{align}\na \\tag{1} \\\\\nb\n\\end{align}\n"
+    );
+}
+
+#[test]
+fn a_formula_in_a_title() {
+    let heading = Heading {
+        level: 1,
+        children: vec![
+            text("The "),
+            Math {
+                value: "\\alpha_1".into(),
+                ..Math::default()
+            }
+            .into(),
+            text(" case"),
+        ],
+        ..Heading::default()
+    };
+    let plain = "The \\texorpdfstring{\\(\\alpha_1\\)}{\\textbackslash{}alpha\\_1} case";
+    let out = latex(vec![heading.into()]);
+    assert!(
+        out.starts_with(&format!("\\lsdheading{{0}}{{}}{{{plain}}}")),
+        "{out}"
+    );
+}
+
+#[test]
+fn what_prints_nothing_before_a_heading() {
+    let starts = |source: &str| {
+        let (doc, _) = lsdocs_parser_markdown::myst::parse("a.md", source);
+        draw(doc.children).0.starts_with_heading
+    };
+    assert!(starts("# A\n"));
+    assert!(starts("<!-- x -->\n\n# A\n"));
+    assert!(starts("<div align=\"center\">\n\n# A\n\n</div>\n"));
+    assert!(starts("(label)=\n# A\n"));
+    assert!(!starts("Text.\n\n# A\n"));
+    assert!(!starts(""));
+}
+
+#[test]
+fn long_tables_in_boxes_are_in_rows() {
+    let rows = |count: usize| {
+        let cells = |i: usize| vec![cell(vec![text(format!("r{i}"))]), cell(vec![text("x")])];
+        let children = (0..count).map(|i| row(i == 0, cells(i))).collect();
+        let note = Admonition {
+            kind: "note".into(),
+            children: vec![table(children).into()],
+            ..Admonition::default()
+        };
+        latex(vec![note.into()])
+    };
+    assert_eq!(rows(10).matches("\\begin{tabular}").count(), 1);
+    let long = rows(12);
+    // The header is with the first row.
+    assert_eq!(long.matches("\\lsdrow\\begin{tabular}").count(), 11);
+    assert_eq!(long.matches("\\toprule").count(), 1);
+    assert_eq!(long.matches("\\midrule").count(), 1);
+    assert_eq!(long.matches("\\bottomrule").count(), 1);
 }
 
 #[test]
@@ -282,6 +358,9 @@ fn raw_text() {
         })
     };
     assert_eq!(latex(vec![raw("latex", "\\LaTeX{}")]), "\\LaTeX{}\n");
+    // What comes after it is not in its comment.
+    let row = row(false, vec![cell(vec![raw("latex", "x % c")])]);
+    assert!(latex(vec![table(vec![row]).into()]).contains("{x % c\n{}}"));
     assert_eq!(
         latex(vec![raw("html", "<!-- x -->"), raw("typst", "#x")]),
         ""
@@ -346,7 +425,7 @@ fn column_widths() {
         let rows = rows
             .into_iter()
             .map(|cells| row(false, cells.into_iter().map(cell).collect()));
-        columns(&table(rows.collect()))
+        columns(&table(rows.collect()), false)
     };
     let long = |n: usize| vec![text("x".repeat(n))];
     assert_eq!(
@@ -675,7 +754,7 @@ fn a_drawn_node_names_its_file_by_its_path() {
 fn a_column_holds_its_longest_word() {
     let of = |cells: [&str; 3]| {
         let cells = cells.map(|s| cell(vec![text(s)])).into();
-        let Columns::Shares(shares) = columns(&table(vec![row(false, cells)])) else {
+        let Columns::Shares(shares) = columns(&table(vec![row(false, cells)]), false) else {
             panic!("natural");
         };
         assert!((shares.iter().sum::<f64>() - 1.0).abs() < 1e-9);

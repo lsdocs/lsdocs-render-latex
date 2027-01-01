@@ -1,6 +1,7 @@
 //! The hook `book`: the pages in their order, and the files around them.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use lsdocs_plugin_sdk::hooks::{FILES, RunProject};
@@ -85,9 +86,13 @@ fn page_file(source: &str) -> String {
     format!("pages/{}.tex", name(source))
 }
 
-/// The name of the main file, from the book's title: what TeX and every
-/// system take as they are, with `-` for the rest.
+/// The name of the main file, from the book's title, with `-` for what is
+/// no letter or digit. A title with letters other than ASCII is not used:
+/// not every system hands such a name to TeX.
 fn file_name(title: &str) -> String {
+    if title.chars().any(|c| c.is_alphanumeric() && !c.is_ascii()) {
+        return "book".into();
+    }
     let words = title
         .split(|c: char| !(c.is_alphanumeric() || c == '.'))
         .map(|word| word.trim_matches('.'))
@@ -151,6 +156,8 @@ fn show_images(
                 out.depends_on(on_disk.to_string_lossy());
                 match std::fs::read(&on_disk) {
                     Ok(bytes) => bytes,
+                    // lsdocs tells of it itself, as a broken link.
+                    Err(e) if e.kind() == ErrorKind::NotFound => continue,
                     Err(e) => {
                         out.diagnostic(problem(place, format!("cannot read `{path}`: {e}")));
                         continue;
@@ -161,17 +168,31 @@ fn show_images(
         let bytes = if images::is_svg(path) {
             let dir = on_disk.parent().unwrap_or(Path::new(""));
             match images::rasterize(&bytes, dir) {
-                Ok((png, width, height)) => {
-                    sizes.insert(file.clone(), (width, height));
-                    png
+                Ok(drawn) => {
+                    for shown in &drawn.files {
+                        out.depends_on(shown.to_string_lossy());
+                        if !shown.is_file() {
+                            let shown = shown.strip_prefix(dir).unwrap_or(shown).display();
+                            let mut missing = problem(place, String::new());
+                            missing.message =
+                                format!("`{path}` shows the image `{shown}`, which is no file");
+                            out.diagnostic(missing);
+                        }
+                    }
+                    sizes.insert(file.clone(), (drawn.width, drawn.height));
+                    drawn.png
                 }
                 Err(e) => {
                     out.diagnostic(problem(place, format!("cannot draw `{path}`: {e}")));
                     continue;
                 }
             }
-        } else {
+        } else if images::is_image(path, &bytes) {
             bytes
+        } else {
+            let wrong = format!("`{path}` is not the kind of image that its name says");
+            out.diagnostic(problem(place, wrong));
+            continue;
         };
         write(ctx, out, format!("images/{file}"), &bytes)?;
     }
@@ -303,6 +324,9 @@ mod tests {
     fn file_names() {
         assert_eq!(file_name("A/B: \"c\""), "A-B-c");
         assert_eq!(file_name("lsdocs 1.2"), "lsdocs-1.2");
+        // Not every system hands such a name to TeX.
+        assert_eq!(file_name("T\u{e9} x"), "book");
+        assert_eq!(file_name("a \u{2013} b"), "a-b");
         assert_eq!(file_name("...?"), "book");
         assert_eq!(file_name(""), "book");
     }

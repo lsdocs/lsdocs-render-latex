@@ -8,6 +8,9 @@ use serde::Deserialize;
 /// The papers that the class `book` knows.
 const PAPERS: &[&str] = &["a4", "a5", "b5", "letter", "legal", "executive"];
 
+/// Chapters, sections and so on to subparagraphs.
+const DEEPEST: u8 = 6;
+
 /// The settings, from `.config/lsdocs/latex/settings.toml`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -63,6 +66,22 @@ pub fn load(config: &ConfigInfo) -> Result<Loaded, String> {
             "{file}: `paper` must be one of {}, not {:?}",
             PAPERS.join(", "),
             options.paper
+        ));
+    }
+    if let Some(name) = &options.file
+        && (name.trim().is_empty()
+            || name.starts_with('.')
+            || name.contains(['/', '\\'])
+            || name.ends_with(".tex"))
+    {
+        return Err(format!(
+            "{file}: `file` must be a file name without a directory and without `.tex`, not {name:?}"
+        ));
+    }
+    if options.contents_depth > DEEPEST {
+        return Err(format!(
+            "{file}: `contents_depth` must be at most {DEEPEST}, not {}",
+            options.contents_depth
         ));
     }
     Ok(loaded)

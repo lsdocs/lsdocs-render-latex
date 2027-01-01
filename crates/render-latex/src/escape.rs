@@ -5,8 +5,14 @@
 pub fn text(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut last = '\0';
-    let mut chars = s.chars().peekable();
-    while let Some(c) = chars.next() {
+    // Whether this is in an address, which has to break somewhere.
+    let mut address = false;
+    let mut chars = s.char_indices().peekable();
+    while let Some((at, c)) = chars.next() {
+        if matches!(last, '\0' | ' ') {
+            let word = s[at..].split_whitespace().next();
+            address = word.is_some_and(|word| word.contains("://"));
+        }
         if c.is_whitespace() && c != '\u{a0}' && c != '\u{202f}' {
             // A blank line would end the paragraph.
             if !matches!(last, ' ' | '\n') {
@@ -17,7 +23,11 @@ pub fn text(s: &str) -> String {
         }
         push(c, last, &mut out);
         // Chinese and Japanese have no spaces to break a line at.
-        if is_cjk(c) && chars.peek().is_some_and(|next| is_cjk(*next)) {
+        let breaks = chars.peek().is_some_and(|(_, next)| {
+            is_cjk(c) && is_cjk(*next)
+                || address && "/.,_:?&=-".contains(c) && next.is_alphanumeric()
+        });
+        if breaks {
             out.push_str("\\lsdbrk{}");
         }
         last = c;
@@ -52,9 +62,10 @@ pub fn code(s: &str) -> String {
 
 /// Adds `c`, which is not a space and comes after `last`.
 fn push(c: char, last: char, out: &mut String) {
-    // TeX makes one character of each of these pairs.
+    // TeX makes one character of each of these pairs, in LuaTeX also with
+    // `{}` between them.
     if c == last && "-,<>".contains(c) {
-        out.push_str("{}");
+        out.push_str("\\lsdsplit{}");
     }
     match c {
         '\\' => out.push_str("\\textbackslash{}"),
@@ -89,11 +100,13 @@ fn is_invisible(c: char) -> bool {
             | '\u{fe00}'..='\u{fe0f}' | '\u{feff}' | '\u{e0000}'..='\u{e0fff}')
 }
 
-/// Whether the main font may not have `c`: all but Latin and the usual
-/// punctuation.
+/// Whether the main font may not have `c`: all but the usual Latin letters
+/// and punctuation.
 fn may_lack(c: char) -> bool {
-    c >= '\u{250}'
-        && !matches!(c, '\u{2013}' | '\u{2014}' | '\u{2018}'..='\u{201e}' | '\u{2020}'..='\u{2022}'
+    matches!(c, '\u{132}' | '\u{133}' | '\u{138}' | '\u{149}' | '\u{166}' | '\u{167}'
+        | '\u{180}'..='\u{217}' | '\u{21c}'..='\u{24f}')
+        || c >= '\u{250}'
+            && !matches!(c, '\u{2013}' | '\u{2014}' | '\u{2018}'..='\u{201e}' | '\u{2020}'..='\u{2022}'
             | '\u{2026}' | '\u{2039}' | '\u{203a}')
 }
 
@@ -167,11 +180,11 @@ mod tests {
     fn no_ligatures() {
         assert_eq!(
             text("--a 'b' \"c\" `d`"),
-            "-{}-a \\textquotesingle{}b\\textquotesingle{} \\textquotedbl{}c\\textquotedbl{} \
+            "-\\lsdsplit{}-a \\textquotesingle{}b\\textquotesingle{} \\textquotedbl{}c\\textquotedbl{} \
              \\textasciigrave{}d\\textasciigrave{}"
         );
-        assert_eq!(text("---"), "-{}-{}-");
-        assert_eq!(text("<<,,>>"), "<{}<,{},>{}>");
+        assert_eq!(text("---"), "-\\lsdsplit{}-\\lsdsplit{}-");
+        assert_eq!(text("<<,,"), "<\\lsdsplit{}<,\\lsdsplit{},");
     }
 
     #[test]
@@ -194,12 +207,30 @@ mod tests {
     }
 
     #[test]
+    fn letters_that_latin_modern_lacks() {
+        // Polish, Czech and Romanian are in it.
+        let has = "\u{142}\u{159}\u{219}\u{21b}\u{131}";
+        assert_eq!(text(has), has);
+        for lacks in ["\u{167}", "\u{18f}", "\u{133}", "\u{138}", "\u{149}"] {
+            assert_eq!(text(lacks), format!("\\lsdsym{{{lacks}}}"));
+        }
+    }
+
+    #[test]
+    fn an_address_may_break() {
+        assert_eq!(
+            text("a/b https://x.y/z?q=1 a/b"),
+            "a/b https://\\lsdbrk{}x.\\lsdbrk{}y/\\lsdbrk{}z?\\lsdbrk{}q=\\lsdbrk{}1 a/b"
+        );
+    }
+
+    #[test]
     fn code_keeps_its_spaces() {
         assert_eq!(code("a  b"), "a\\lsdsp{}\\lsdsp{}b");
         assert_eq!(code("\t"), "\\lsdsp{}\\lsdsp{}\\lsdsp{}\\lsdsp{}");
         assert_eq!(code("a::b/c_d"), "a::\\lsdbrk{}b/\\lsdbrk{}c\\_\\lsdbrk{}d");
         assert_eq!(code("a ::= f()"), "a\\lsdsp{}::=\\lsdsp{}f()");
-        assert_eq!(code("--x-y"), "-{}-x-\\lsdbrk{}y");
+        assert_eq!(code("--x-y"), "-\\lsdsplit{}-x-\\lsdbrk{}y");
     }
 
     #[test]

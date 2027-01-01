@@ -28,6 +28,11 @@ fn problems(log: &str) -> Vec<String> {
             ]
             .iter()
             .any(|sign| line.contains(sign))
+            // Text that leaves the paper's margin: a little is TeX's choice.
+            || line
+                .strip_prefix("Overfull \\hbox (")
+                .and_then(|rest| rest.split_once("pt")?.0.parse::<f64>().ok())
+                .is_some_and(|wide| wide > 20.0)
     };
     log.lines().filter(wrong).map(str::to_owned).collect()
 }
@@ -40,6 +45,7 @@ fn reads_a_log() {
         "LaTeX Warning: There were undefined references.",
         "warning  (pdf backend): name{x} has been referenced but does not exist, replaced",
         "LaTeX Warning: Label `x' multiply defined.",
+        "Overfull \\hbox (142.3pt too wide) in paragraph at lines 3--4",
         "Overfull \\vbox (252.9pt too high) has occurred while \\output is active []",
         "Package lsdocs Warning: No font has the character U+2705 on input line 3.",
     ] {
@@ -262,12 +268,47 @@ fn special() -> Document {
         "special #1 50% é.md",
         json!([
             section("operator%", title, blocks),
-            section("special", json!([text("Here")]), vec![])
+            section(
+                "special",
+                json!([text("Here")]),
+                vec![
+                    // Letters that Latin Modern lacks.
+                    paragraph("\u{166}\u{167} \u{18f} \u{186} \u{138} \u{149} \u{132}"),
+                    paragraph(&format!(
+                        "https://example.org/{}",
+                        "a_long-path/".repeat(20)
+                    )),
+                    table(vec![vec![
+                        cell(
+                            json!([{"type": "raw", "format": "latex", "value": "\\textbf{x} % c"}])
+                        ),
+                        cell(json!([text("beside it")])),
+                    ]]),
+                ]
+            )
         ]),
     )
 }
 
-const FORMULAS: &str = r"# Formulas
+const FORMULAS: &str = r"<!-- Not a word. -->
+
+# Formulas of $\alpha_1$
+
+$$
+a &= b \\
+c &= d \tag{1}
+$$
+
+$$
+\begin{align}
+a &= b \\
+c &= d
+\end{align} \tag{2}
+$$
+
+$$
+a + b \tag{3}
+$$
 
 Inline $a_b^2 \le \mathbb{R}$ and $x % y$.
 
@@ -294,6 +335,28 @@ f(x) = \begin{cases} 1 & x > 0 \\ 0 & \text{else} \end{cases}
 $$
 ";
 
+/// A table longer than a page, of which the first and the last row write in
+/// the log on which page they are.
+fn many_rows(name: &str) -> Value {
+    let rows = (0..90).map(|i| {
+        let mut last = vec![text("x")];
+        if i == 0 || i == 89 {
+            let value = format!("\\write-1{{{name} {i} on page \\thepage.}}");
+            last.push(json!({"type": "raw", "format": "latex", "value": value}));
+        }
+        vec![cell(json!([text(&format!("row {i}"))])), cell(json!(last))]
+    });
+    table(rows.collect())
+}
+
+/// The pages that `log` has for the rows of `many_rows`.
+fn pages(log: &str, name: &str) -> Vec<String> {
+    let rows = [0, 89].map(|i| format!("{name} {i} on page "));
+    rows.iter()
+        .filter_map(|row| Some(log.split_once(row)?.1.split_once('.')?.0.to_owned()))
+        .collect()
+}
+
 fn book() -> Project {
     let rows = (0..90).map(|i| {
         vec![
@@ -316,6 +379,11 @@ fn book() -> Project {
                 json!({"type": "image", "url": "dot.png", "alt": "x", "width": "9000px"}),
                 json!({"type": "math", "display": true, "value": "a\n\n+ b"}),
                 json!({"type": "image", "url": "missing.png", "alt": "Not_there"}),
+                json!({"type": "image", "url": "really a png.jpg", "alt": "x"}),
+                json!({"type": "image", "url": "dot2.Png", "alt": "x"}),
+                json!({"type": "admonition", "kind": "note", "children": [many_rows("boxed")]}),
+                json!({"type": "paragraph", "children": [text("A table in a footnote"), mark("rows")]}),
+                json!({"type": "footnote_definition", "label": "rows", "children": [many_rows("noted")]}),
             ],
         )]),
     );
@@ -379,14 +447,15 @@ fn compile(name: &str, engine: &str, project: &Project, preamble: &str) -> Strin
     let dir = directory(name);
     std::fs::write(dir.join("docs/a b#1%é.svg"), SVG).unwrap();
     // One with its size in the file.
-    std::fs::write(dir.join("docs/dot.png"), include_bytes!("dot.png")).unwrap();
+    for name in ["dot.png", "dot2.Png", "really a png.jpg"] {
+        std::fs::write(dir.join("docs").join(name), include_bytes!("dot.png")).unwrap();
+    }
     let runtime = tokio::runtime::Builder::new_current_thread()
         .build()
         .unwrap();
     let built = runtime.block_on(build(project, &dir)).unwrap();
     let problems = built.problems();
-    let known = |p: &String| p.contains("`missing.png`");
-    assert!(problems.iter().all(known), "{problems:#?}");
+    assert!(problems.is_empty(), "{problems:#?}");
     let out = dir.join("tex");
     for (path, bytes) in &built.files {
         let path = out.join(path);
@@ -434,8 +503,18 @@ fn fallback() -> String {
 
 fn compiles(engine: &str) {
     let name = format!("compile{engine}");
-    let log = compile(&name, engine, &book(), &fallback());
+    // Two hyphens that TeX makes one dash of are not as wide as two.
+    let dash = r"\AtBeginDocument{\sbox0{-\lsdsplit{}-}\sbox2{-}\ifdim\wd0=2\wd2 \else
+        \PackageWarning{lsdocs}{-- is a dash}\fi}";
+    let log = compile(&name, engine, &book(), &format!("{}\n{dash}", fallback()));
     assert_eq!(problems(&log), Vec::<String>::new());
+    for name in ["boxed", "noted"] {
+        let pages = pages(&log, name);
+        assert!(
+            pages.len() == 2 && pages[0] != pages[1],
+            "{name}: {pages:?}"
+        );
+    }
 }
 
 #[test]

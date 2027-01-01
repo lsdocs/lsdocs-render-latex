@@ -18,7 +18,7 @@ LuaLaTeX:
 ```sh
 lsdocs build --format latex
 cd <output>
-latexmk -xelatex book.tex
+latexmk -xelatex <title>.tex
 ```
 
 ## Options
@@ -29,9 +29,9 @@ In `.config/lsdocs/latex/settings.toml`:
 |---|---|---|
 | `title` | the site's title | The title of the book. |
 | `author` | none | Its author. |
-| `file` | from the title | The name of the main file, without `.tex`. |
+| `file` | from the title | The name of the main file, without `.tex`; `book` if the title has letters that are not ASCII. |
 | `paper` | `"a4"` | `a4`, `a5`, `b5`, `letter`, `legal` or `executive`. |
-| `contents_depth` | `3` | The levels in the table of contents: 1 has the chapters only. |
+| `contents_depth` | `3` | The levels in the table of contents: 1 has the chapters only, and 6 is the most. |
 | `numbering` | `true` | Numbers of chapters and sections. |
 | `preamble` | none | A file of LaTeX, put before the book begins: fonts, colors, other packages. |
 | `warn_raw` | `true` | Warn about raw HTML, which is left out. |
@@ -49,8 +49,12 @@ engines. It needs [TinyTeX](https://yihui.org/tinytex/) or TeX Live on
   font that the preamble names with `\lsdocsfallback{Font Name}`. A character
   that is in neither is printed as its number, with a warning in TeX's log.
   Scripts whose letters join or combine need `\setmainfont` with a font of
-  that script.
+  that script, and its name, such as
+  `\setmainfont{Amiri}[Script=Arabic]`.
+- Text from right to left is not laid out so.
 - A cell of a table that goes over several rows is in the first of them, and
   the others are empty.
+- A cell of a table, or a signature, that is taller than the paper does not go
+  on to the next page.
 - A formula is given to TeX as it is written: one that only MathJax or KaTeX
   understands does not compile.
