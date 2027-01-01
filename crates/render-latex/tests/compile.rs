@@ -22,6 +22,8 @@ fn problems(log: &str) -> Vec<String> {
                 "multiply defined",
                 "same identifier",
                 "Package lsdocs Warning",
+                // Text below the end of a page.
+                "Overfull \\vbox",
                 "Token not allowed in a PDF string",
             ]
             .iter()
@@ -38,6 +40,7 @@ fn reads_a_log() {
         "LaTeX Warning: There were undefined references.",
         "warning  (pdf backend): name{x} has been referenced but does not exist, replaced",
         "LaTeX Warning: Label `x' multiply defined.",
+        "Overfull \\vbox (252.9pt too high) has occurred while \\output is active []",
         "Package lsdocs Warning: No font has the character U+2705 on input line 3.",
     ] {
         assert_eq!(problems(&format!("fine\n{line}\nfine")), [line]);
@@ -316,6 +319,16 @@ fn book() -> Project {
             ],
         )]),
     );
+    // More members without a word than a page holds.
+    let bare = |i| {
+        let code = json!([code(&format!("VALUE_{i} = {i}"))]);
+        custom(
+            "api-item",
+            json!({}),
+            json!([custom("api-signature", json!({}), code)]),
+        )
+    };
+    let members: Vec<Value> = std::iter::once(api(1)).chain((0..60).map(bare)).collect();
     let levels = (0..9).rev().fold(Vec::new(), |rest, i| {
         let id = format!("level-{i}");
         let mut children = vec![paragraph("Text."), code("x")];
@@ -332,7 +345,7 @@ fn book() -> Project {
             nested(),
             nodes(
                 "api.md",
-                json!([section("api", json!([text("API")]), vec![api(1)])]),
+                json!([section("api", json!([text("API")]), members)]),
             ),
             page("formulas.md", FORMULAS),
             long,

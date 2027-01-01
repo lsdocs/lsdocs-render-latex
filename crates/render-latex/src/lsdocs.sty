@@ -161,9 +161,10 @@
 \newenvironment{lsdcode}[1]{\lsd@codetitle{#1}\begin{lsd@codebox}\lsd@codestyle}{\end{lsd@codebox}}
 % In a box, a cell or a footnote.
 \newenvironment{lsdcodein}[1]{\par\lsd@codetitle{#1}\begingroup\lsd@codestyle}{\par\endgroup}
+% With what is below it, unless a whole page has nothing but signatures.
 \newtcolorbox{lsd@signaturebox}{enhanced,parbox=false,
   colback=lsdcodeback,colframe=lsdcodeback,boxrule=0pt,arc=2pt,
-  left=6pt,right=6pt,top=2pt,bottom=2pt,after={\par\nobreak}}
+  left=6pt,right=6pt,top=2pt,bottom=2pt,after={\par\penalty9999 }}
 \newenvironment{lsdsignature}[1]{\begin{lsd@signaturebox}#1\lsd@codestyle\ignorespaces}{\end{lsd@signaturebox}}
 
 % --- Tables ---------------------------------------------------------------
