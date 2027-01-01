@@ -720,7 +720,7 @@ dependencies = [
 [[package]]
 name = "lsdocs-plugin-sdk"
 version = "0.1.0"
-source = "git+https://github.com/lsdocs/lsdocs-plugin-sdk?branch=main#2a58046fb491e72d4f0093a28150a7d8e5de9a22"
+source = "git+https://github.com/lsdocs/lsdocs-plugin-sdk?branch=main#f8ae22a2edaa1b51e818e6600b1ad2e756de12e2"
 dependencies = [
  "lsdocs-plugin-sdk-derive",
  "lsdocs-protocol",
@@ -734,7 +734,7 @@ dependencies = [
 [[package]]
 name = "lsdocs-plugin-sdk-derive"
 version = "0.1.0"
-source = "git+https://github.com/lsdocs/lsdocs-plugin-sdk?branch=main#2a58046fb491e72d4f0093a28150a7d8e5de9a22"
+source = "git+https://github.com/lsdocs/lsdocs-plugin-sdk?branch=main#f8ae22a2edaa1b51e818e6600b1ad2e756de12e2"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -769,7 +769,7 @@ dependencies = [
 [[package]]
 name = "lsdocs-rpc"
 version = "0.1.0"
-source = "git+https://github.com/lsdocs/lsdocs-plugin-sdk?branch=main#2a58046fb491e72d4f0093a28150a7d8e5de9a22"
+source = "git+https://github.com/lsdocs/lsdocs-plugin-sdk?branch=main#f8ae22a2edaa1b51e818e6600b1ad2e756de12e2"
 dependencies = [
  "bytes",
  "futures-util",
