@@ -1,0 +1,10 @@
+---
+source: crates/render-latex/src/tests.rs
+expression: "latex(vec![custom(\"toctree\", json!({\"caption\": \"More\"}), list)])"
+---
+\lsdrubric{More}
+
+\begin{itemize}
+\item\relax
+\lsdhref{https://x.y}{X}
+\end{itemize}

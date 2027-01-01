@@ -1,0 +1,6 @@
+---
+source: crates/render-latex/src/tests.rs
+expression: "latex(vec![heading.into(), note(\"1\", vec![line(\"Why.\")])])"
+---
+\lsdheading{0}{}{The a\_b}{The \lsdinline{a\_\lsdbrk{}b}\lsdfootmark{a.md:1}}%
+\lsdfoottext{a.md:1}{Why.}

@@ -1,0 +1,19 @@
+---
+source: crates/render-latex/src/tests.rs
+expression: "markdown(\"term *a*\\n: What it is.\\n\\n  More.\\n\\nb\\n: B.\\n\")"
+---
+\lsdterm{term \emph{a}}
+
+\begin{lsdbody}
+\item\relax
+What it is.
+\end{lsdbody}
+
+More.
+
+\lsdterm{b}
+
+\begin{lsdbody}
+\item\relax
+B.
+\end{lsdbody}

@@ -1,0 +1,37 @@
+---
+source: crates/render-latex/src/tests.rs
+expression: "markdown(\"One *em* **strong** `a_b  c` 50%\\\\\\nnext\\n\\n> A quote.\\n>\\n> More.\\n\\n---\\n\\n\\\n         - a\\n\\n  more\\n  - b\\n- [x] done\\n- [ ] open\\n\\n4. four\\n5. [five]\\n\")"
+---
+One \emph{em} \textbf{strong} \lsdinline{a\_\lsdbrk{}b\lsdsp{}\lsdsp{}c} 50\%\lsdbreak{}next
+
+\begin{lsdquote}
+\item\relax
+A quote.
+
+More.
+\end{lsdquote}
+
+\lsdrule
+
+\begin{itemize}
+\item\relax
+a
+
+more
+
+\begin{itemize}
+\item\relax
+b
+\end{itemize}
+\item[\lsdcheck{1}]\relax
+done
+\item[\lsdcheck{0}]\relax
+open
+\end{itemize}
+
+\begin{enumerate}[start=4]
+\item\relax
+four
+\item\relax
+[five]
+\end{enumerate}

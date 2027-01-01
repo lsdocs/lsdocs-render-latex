@@ -1,0 +1,13 @@
+---
+source: crates/render-latex/src/tests.rs
+assertion_line: 238
+expression: out
+---
+before
+
+\lsdheading{0}{a.md:s}{s}{\lsdanchor{a.md:label}s}
+
+\lsdmark{a.md:t}
+x
+
+\lsdmark{a.md:u}

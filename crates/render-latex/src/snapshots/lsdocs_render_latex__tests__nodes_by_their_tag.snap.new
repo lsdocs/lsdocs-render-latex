@@ -1,0 +1,28 @@
+---
+source: crates/render-latex/src/tests.rs
+assertion_line: 570
+expression: "latex(vec![p(tags.map(inline).into()),\ncustom(\"productionlist\", json!({\"html_tag\": \"pre\"}), vec![production]),\ncustom(\"rubric\", json!({\"html_tag\": \"h3\", \"id\": \"r\"}), vec![text(\"Rubric\")]),\ncustom(\"rubric\", json!({\"html_tag\": \"p\"}), vec![text(\"Plain\")]),\ncustom(\"centered\", json!({}), vec![line(\"Middle\")]),\ncustom(\"tab-set\", json!({}),\nvec![custom(\"tab-item\", json!({\"label\": \"Tab\"}), vec![line(\"In it.\")])]),\ncustom(\"container\", json!({}), vec![text(\"inline \"), text(\"only\")]),])"
+---
+\textbf{a\_b}\textbf{a\_b}\emph{a\_b}\emph{a\_b}\emph{a\_b}\lsdinline{a\_b}\lsdinline{a\_b}\lsdinline{a\_b}a\_b
+
+\begin{lsdcode}{}
+\lsdline{a\lsdsp{}::=\lsdsp{}\lsdlink{a.md:b}{b}}
+\lsdline{b\lsdsp{}::=\lsdsp{}\textquotedbl{}x\textquotedbl{}}
+\end{lsdcode}
+
+\lsdrubric{\lsdanchor{a.md:r}Rubric}
+
+\lsdrubric{Plain}
+
+\begin{center}
+Middle
+\end{center}
+
+\lsdterm{Tab}
+
+\begin{lsdbody}
+\item\relax
+In it.
+\end{lsdbody}
+
+inline only

@@ -1,0 +1,19 @@
+---
+source: crates/render-latex/src/tests.rs
+assertion_line: 606
+expression: "latex(vec![directive.into()])"
+---
+\begin{lsdadmonition}{FF9100}{Unknown directive \textquotedbl{}who\textquotedbl{}}
+\begin{lsdcodein}{argument}
+\lsdline{\textquotedbl{}x\textquotedbl{}}
+\end{lsdcodein}
+
+\begin{lsdcodein}{options}
+\lsdline{\{\textquotedbl{}a\textquotedbl{}:\textquotedbl{}b\textquotedbl{}\}}
+\end{lsdcodein}
+
+\begin{lsdcodein}{content}
+\lsdline{Text\_\lsdbrk{}1}
+\lsdline{Text}
+\end{lsdcodein}
+\end{lsdadmonition}

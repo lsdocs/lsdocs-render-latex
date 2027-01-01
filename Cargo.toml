@@ -19,6 +19,8 @@ lsdocs-parser-markdown = { git = "https://github.com/lsdocs/lsdocs-markdown", br
 
 # Third-party crates.
 insta = "1.49.0"
+# As lsdocs-img-gen has it, so that lsdocs has one SVG parser.
+resvg = { version = "0.51.0", default-features = false, features = ["memmap-fonts", "raster-images", "system-fonts", "text"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 tokio = { version = "1.54.1", default-features = false }

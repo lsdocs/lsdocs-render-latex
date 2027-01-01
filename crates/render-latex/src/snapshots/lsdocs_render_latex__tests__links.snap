@@ -1,0 +1,6 @@
+---
+source: crates/render-latex/src/tests.rs
+expression: page.text
+---
+\lsdmark{a.md}
+\lsdhref{https://x.y/?a=1\&b=\%20\#c}{out} \lsdlink{guide/b=20c.md:x=5Fy}{book} nowhere \lsdlink{a.md:here}{here inner}

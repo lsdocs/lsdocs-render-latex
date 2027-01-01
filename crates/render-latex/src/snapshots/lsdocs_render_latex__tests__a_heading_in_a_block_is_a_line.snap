@@ -1,0 +1,9 @@
+---
+source: crates/render-latex/src/tests.rs
+expression: "latex(vec![admonition.into()])"
+---
+\begin{lsdadmonition}{448AFF}{Note}
+\lsdrubric{H}
+
+x
+\end{lsdadmonition}

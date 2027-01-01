@@ -1,0 +1,25 @@
+---
+source: crates/render-latex/src/tests.rs
+expression: "latex(vec![p(vec![text(\"One\"), mark(\"1\"), text(\" again\"), mark(\"1\")]),\nboxed.into(), table(rows).into(), p(vec![text(\"Gone\"), mark(\"no_def\")]),\nnote(\"1\", vec![line(\"First.\"), p(vec![text(\"See\"), mark(\"2\")])]),\nnote(\"2\", vec![line(\"Second.\")]), note(\"box\", vec![line(\"Box.\")]),\nnote(\"table\", vec![line(\"Table.\")]), note(\"unused\", vec![line(\"Unused.\")]),])"
+---
+One\lsdfootmark{a.md:1} again\lsdfootmark{a.md:1}%
+\lsdfoottext{a.md:1}{First.
+
+See\lsdfootmark{a.md:2}}%
+\lsdfoottext{a.md:2}{Second.}
+
+\begin{lsdadmonition}{448AFF}{Note}
+In\lsdfootmark{a.md:box}
+\end{lsdadmonition}%
+\lsdfoottext{a.md:box}{Box.}
+
+\begin{longtable}{l}
+\toprule
+\endhead
+\bottomrule
+\endfoot
+{\bfseries H\lsdfootmark{a.md:table}}\\
+\end{longtable}%
+\lsdfoottext{a.md:table}{Table.}
+
+Gone\textsuperscript{no\_def}

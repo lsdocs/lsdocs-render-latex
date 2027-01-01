@@ -1,0 +1,39 @@
+---
+source: crates/render-latex/src/tests.rs
+expression: "latex(vec![natural.into(), blocks.into(), boxed.into()])"
+---
+\begin{longtable}{lcr}
+\toprule
+{\bfseries A}&{\bfseries B}&{\bfseries C}\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+{\bfseries stub}&\multicolumn{2}{c}{{[wide]}}\\
+{[x]}&{tall}&{c}\\
+{y}&&{z}\\
+{only}&&\\
+\end{longtable}
+
+\begin{longtable}{L{0.5}L{0.5}}
+\toprule
+\endhead
+\bottomrule
+\endfoot
+{\begin{itemize}
+\item\relax
+a
+\item\relax
+b
+\end{itemize}}&{\begin{lsdcodein}{}
+\lsdline{x\lsdsp{}=\lsdsp{}1}
+\end{lsdcodein}}\\
+\end{longtable}
+
+\begin{lsdadmonition}{00BFA5}{Tip}
+\begin{tabular}{l}
+\toprule
+{\bfseries h}\\
+\bottomrule
+\end{tabular}
+\end{lsdadmonition}

@@ -1,0 +1,8 @@
+---
+source: crates/render-latex/tests/site.rs
+expression: "document(built.text(\"book.tex\"))"
+---
+\lsdpage{1}\lsdheading{0}{}{From\_nav}{From\_nav}\lsdpage{2}\input{pages/a.md.tex}
+\lsdpage{1}\lsdheading{0}{}{Folder}{Folder}
+\lsdpage{2}\input{pages/d/x.md.tex}
+\end{document}

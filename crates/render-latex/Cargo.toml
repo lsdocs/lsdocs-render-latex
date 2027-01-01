@@ -14,6 +14,14 @@ workspace = true
 
 [dependencies]
 lsdocs-plugin-sdk.workspace = true
+resvg.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+insta.workspace = true
+lsdocs-parser-markdown.workspace = true
+tokio = { workspace = true, features = ["macros", "rt"] }
 
 # `cargo binstall lsdocs-render-latex` installs the `lsdocs-render-latex`
 # executable from the `lsdocs-render-latex/v<version>` release (tag.yml).
