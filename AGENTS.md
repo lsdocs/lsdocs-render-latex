@@ -50,3 +50,13 @@ shows them. `nur ci` runs what CI runs: run it before committing. Tools:
 | Path | What |
 |---|---|
 | `crates/render-latex` | The renderer. Its executable: `src/bin`, `pyproject.toml` for PyPI. |
+| `.../src/page.rs`, `table.rs` | One document as LaTeX, in the commands of `lsdocs.sty`. |
+| `.../src/book.rs` | The hook that writes the files: order, images, links to nothing. |
+| `.../src/escape.rs` | Text, code, URLs and names that TeX takes as they are. |
+| `.../src/lsdocs.sty` | How everything looks. |
+| `.../tests/compile.rs` | The book that `nur test latex` compiles. |
+
+After a change of `lsdocs.sty` or of what a page has in it, run
+`nur test latex` and look at `target/tmp/compile-xelatex/tex/book.pdf`.
+`src/lsdocs.sty` has LaTeX that can be broken by what looks harmless: a
+command in a title, a cell or a footnote has to be robust.

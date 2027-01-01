@@ -82,7 +82,6 @@ pub async fn build(project: &Project, root: &Path) -> Result<Built, String> {
         config: ConfigInfo {
             dir: slashes(&config),
             name: "latex".into(),
-            ..ConfigInfo::default()
         },
         stash: slashes(&root.join("stash")),
         ..InitializeParams::default()

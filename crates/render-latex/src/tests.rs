@@ -348,7 +348,7 @@ fn column_widths() {
             .map(|cells| row(false, cells.into_iter().map(cell).collect()));
         columns(&table(rows.collect()))
     };
-    let long = |n: usize| vec![text(&"x".repeat(n))];
+    let long = |n: usize| vec![text("x".repeat(n))];
     assert_eq!(
         of(vec![vec![long(30), long(30)], vec![long(1)]]),
         Columns::Natural
