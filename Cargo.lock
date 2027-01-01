@@ -720,6 +720,7 @@ dependencies = [
 [[package]]
 name = "lsdocs-plugin-sdk"
 version = "0.1.0"
+source = "git+https://github.com/lsdocs/lsdocs-plugin-sdk?branch=main#2a58046fb491e72d4f0093a28150a7d8e5de9a22"
 dependencies = [
  "lsdocs-plugin-sdk-derive",
  "lsdocs-protocol",
@@ -733,6 +734,7 @@ dependencies = [
 [[package]]
 name = "lsdocs-plugin-sdk-derive"
 version = "0.1.0"
+source = "git+https://github.com/lsdocs/lsdocs-plugin-sdk?branch=main#2a58046fb491e72d4f0093a28150a7d8e5de9a22"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -767,6 +769,7 @@ dependencies = [
 [[package]]
 name = "lsdocs-rpc"
 version = "0.1.0"
+source = "git+https://github.com/lsdocs/lsdocs-plugin-sdk?branch=main#2a58046fb491e72d4f0093a28150a7d8e5de9a22"
 dependencies = [
  "bytes",
  "futures-util",
@@ -1756,15 +1759,3 @@ checksum = "e39092388c778273591853da532df6a144145767ed5e4f7ab7c909e1bd59ca15"
 dependencies = [
  "zune-core",
 ]
-
-[[patch.unused]]
-name = "lsdocs-plugin-node"
-version = "0.1.0"
-
-[[patch.unused]]
-name = "lsdocs-plugin-python"
-version = "0.1.0"
-
-[[patch.unused]]
-name = "lsdocs-plugin-sdk-bindings"
-version = "0.1.0"
